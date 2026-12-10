@@ -1,76 +1,123 @@
+@api = http://localhost:4000/api
+
 ### Kiểm tra server
-GET http://localhost:4000/api/health
+GET {{api}}/health
 
-### Lấy tất cả sản phẩm
-GET http://localhost:4000/api/products
+### Lấy tất cả danh mục (200 - 4 danh mục)
+GET {{api}}/categories
 
-### Lấy danh sách danh mục không trùng (Bài tập về nhà)
-GET http://localhost:4000/api/categories
+### Phân trang và sắp xếp sản phẩm theo giá tăng dần (200 - ẢNH CHỤP 1: phân trang)
+GET {{api}}/products?page=1&limit=4&sort=price_asc
 
-### Tìm kiếm theo tên và danh mục
-GET http://localhost:4000/api/products?keyword=thun&category=Thời trang
+### Tìm kiếm không phân biệt dấu (200 - Có Áo thun basic, Áo khoác hoodie)
+GET {{api}}/products?keyword=ao
 
-### Lấy 1 sản phẩm
-GET http://localhost:4000/api/products/2
+### Lọc theo danh mục và lấy 1 sản phẩm
+GET {{api}}/products/2
 
-### Thêm sản phẩm
-POST http://localhost:4000/api/products
+### Sai tham số query sort & page (400 - lỗi tiếng Việt)
+GET {{api}}/products?sort=abc&page=0
+
+### Thêm sản phẩm hợp lệ (201)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "name": "Mũ lưỡi trai",
-  "price": 99000,
-  "category": "Phụ kiện",
-  "stock": 30
+  "name": "Nón bucket kaki",
+  "price": 125000,
+  "stock": 20,
+  "categoryId": 4,
+  "image": "https://placehold.co/400x300?text=Non+bucket",
+  "description": "Nón bucket unisex vải kaki dày dặn."
 }
 
-### Thêm sản phẩm sai dữ liệu (mong đợi 400)
-POST http://localhost:4000/api/products
+### Thêm sản phẩm sai dữ liệu (400 - ẢNH CHỤP 2: lỗi 400 có danh sách errors)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "name": "",
-  "price": -5
-}
-
-### Sửa sản phẩm
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
-  "price": 135000,
-  "stock": 10
-}
-
-### Sửa sản phẩm sai dữ liệu (mong đợi 400 - Bài tập về nhà)
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
+  "name": "A",
   "price": -1
 }
 
-### Cập nhật tồn kho (Bài tập về nhà)
-PATCH http://localhost:4000/api/products/1/stock
+### Thêm sản phẩm sai categoryId (400 - Dữ liệu tham chiếu không tồn tại)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "stock": 25
+  "name": "Túi đeo chéo",
+  "price": 199000,
+  "stock": 10,
+  "categoryId": 99
 }
 
-### Cập nhật tồn kho âm (mong đợi 400 - Bài tập về nhà)
-PATCH http://localhost:4000/api/products/1/stock
+### Cập nhật giá Áo thun basic thành 135000 (200)
+PUT {{api}}/products/1
 Content-Type: application/json
 
 {
-  "stock": -3
+  "name": "Áo thun basic",
+  "price": 135000,
+  "stock": 12,
+  "categoryId": 1,
+  "image": "https://placehold.co/400x300?text=Ao+thun",
+  "description": "Áo thun cotton 100%, form regular, thấm hút mồ hôi tốt."
 }
 
-### Xóa sản phẩm
-DELETE http://localhost:4000/api/products/6
+### Đặt hàng thành công: 2 Áo thun basic (#1) + 1 Bình giữ nhiệt (#7) (201 - ẢNH CHỤP 3)
+POST {{api}}/orders
+Content-Type: application/json
 
-### Lấy lại sản phẩm đã xóa (mong đợi 404)
-GET http://localhost:4000/api/products/6
+{
+  "customerName": "Nguyễn Văn An",
+  "phone": "0901234567",
+  "address": "123 Lê Lợi, Quận 1, TP.HCM",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 7, "quantity": 1 }
+  ]
+}
 
-### Gọi route không tồn tại (mong đợi 404)
-GET http://localhost:4000/api/xyz
+### Đặt hàng quá tồn kho: 50 Quần jean slim (#2 chỉ còn 5) (409 - ẢNH CHỤP 4)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Trần Thị Bình",
+  "phone": "0912345678",
+  "address": "456 Nguyễn Huệ, Quận 1, TP.HCM",
+  "items": [
+    { "productId": 2, "quantity": 50 }
+  ]
+}
+
+### Xem chi tiết đơn hàng #1
+GET {{api}}/orders/1
+
+### Xóa sản phẩm đã có trong đơn hàng (409 - Ràng buộc khóa ngoại)
+DELETE {{api}}/products/1
+
+### [Bài tập về nhà] Lọc đơn hàng theo trạng thái
+GET {{api}}/orders?status=pending
+
+### [Bài tập về nhà] Lọc đơn hàng sai trạng thái (400)
+GET {{api}}/orders?status=unknown
+
+### [Bài tập về nhà] Đổi trạng thái đơn #1 sang confirmed
+PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "confirmed"
+}
+
+### [Bài tập về nhà] Hủy đơn #1 -> cộng lại tồn kho cho sản phẩm #1 và #7
+PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "cancelled"
+}
+
+### Route không tồn tại (404)
+GET {{api}}/xyz
